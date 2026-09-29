@@ -194,8 +194,9 @@ export default function CreateTrackerPage() {
       {/* Page header */}
       <div className="flex items-center gap-3 mb-8">
         <button
-          onClick={() => navigate('/trackers')}
+          onClick={() => navigate('/trackers/new')}
           className="btn-ghost p-2"
+          aria-label="Back"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>

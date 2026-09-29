@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft, Flame, Trophy, Clock, Target,
-  CheckSquare, XSquare, Trash2,
+  CheckSquare, XSquare, Trash2, Sparkles,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { trackersApi } from '../../api/endpoints';
@@ -14,6 +14,8 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog';
 import { cn } from '../../utils/cn';
 import { toast } from '../../components/ui/Toaster';
 import { formatDate } from '../../utils/date';
+import { useAIConfig } from '../../hooks/useAIConfig';
+import TrackerAssistantPanel from '../../components/ai/TrackerAssistantPanel';
 
 const statusVariantMap = {
   active: 'active',
@@ -29,6 +31,8 @@ export default function TrackerDetailPage() {
   const trackerId = parseInt(id, 10);
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const { enabled: aiEnabled } = useAIConfig();
   const [expandedDay, setExpandedDay] = useState(null);
   const [noteText, setNoteText] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
@@ -140,6 +144,15 @@ export default function TrackerDetailPage() {
             <p className="text-xs text-[#888888] mt-0.5">{tracker.description}</p>
           )}
         </div>
+        {aiEnabled && (
+          <button
+            onClick={() => setAssistantOpen(true)}
+            className="btn-secondary flex-shrink-0 text-xs px-2.5 py-1.5"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Ask AI</span>
+          </button>
+        )}
         <button
           onClick={() => setShowDeleteDialog(true)}
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-sm text-[#888888] hover:text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 transition-colors flex-shrink-0"
@@ -386,6 +399,15 @@ export default function TrackerDetailPage() {
         confirmLabel="Delete tracker"
         isLoading={deleteMutation.isPending}
       />
+
+      {aiEnabled && (
+        <TrackerAssistantPanel
+          trackerId={trackerId}
+          trackerName={tracker.name}
+          open={assistantOpen}
+          onClose={() => setAssistantOpen(false)}
+        />
+      )}
     </div>
   );
 }

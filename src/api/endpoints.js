@@ -98,3 +98,42 @@ export const activityApi = {
   // Returns { data: [{date, count}], total_events, start_date, end_date }
   get: (params = {}) => apiClient.get('/activity', { params }).then(r => r.data),
 };
+
+// AI assistant. Every call goes through the backend; the browser never talks to the model provider.
+// Conversation responses: { id, purpose, status, tracker_id, title, messages[], proposals[], current_proposal }
+export const aiApi = {
+  config: () => apiClient.get('/ai/config').then(r => r.data),
+
+  // Create with AI
+  listCreationConversations: (status = 'open') =>
+    apiClient.get('/ai/tracker-conversations', { params: { status } }).then(r => r.data),
+  startCreationConversation: () => apiClient.post('/ai/tracker-conversations').then(r => r.data),
+  getCreationConversation: (id) => apiClient.get(`/ai/tracker-conversations/${id}`).then(r => r.data),
+  sendCreationMessage: (id, content) =>
+    apiClient.post(`/ai/tracker-conversations/${id}/messages`, { content }).then(r => r.data),
+  generateProposal: (id) => apiClient.post(`/ai/tracker-conversations/${id}/generate`).then(r => r.data),
+  updateProposal: (id, proposal) =>
+    apiClient.put(`/ai/tracker-conversations/${id}/proposal`, proposal).then(r => r.data),
+  // Returns { tracker_id, conversation }
+  confirmProposal: (id, proposalVersion) =>
+    apiClient.post(`/ai/tracker-conversations/${id}/confirm`, { proposal_version: proposalVersion }).then(r => r.data),
+  abandonCreationConversation: (id) => apiClient.delete(`/ai/tracker-conversations/${id}`),
+
+  // Assistant for an existing tracker
+  listTrackerConversations: (trackerId) =>
+    apiClient.get(`/trackers/${trackerId}/ai/conversations`).then(r => r.data),
+  startTrackerConversation: (trackerId) =>
+    apiClient.post(`/trackers/${trackerId}/ai/conversations`).then(r => r.data),
+  getTrackerConversation: (trackerId, id) =>
+    apiClient.get(`/trackers/${trackerId}/ai/conversations/${id}`).then(r => r.data),
+  sendTrackerMessage: (trackerId, id, content) =>
+    apiClient.post(`/trackers/${trackerId}/ai/conversations/${id}/messages`, { content }).then(r => r.data),
+  applyTrackerProposal: (trackerId, id, proposalId) =>
+    apiClient.post(`/trackers/${trackerId}/ai/conversations/${id}/proposals/${proposalId}/apply`).then(r => r.data),
+  dismissTrackerProposal: (trackerId, id, proposalId) =>
+    apiClient.post(`/trackers/${trackerId}/ai/conversations/${id}/proposals/${proposalId}/dismiss`).then(r => r.data),
+};
+
+export function apiErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
+  return error?.response?.data?.message ?? fallback;
+}

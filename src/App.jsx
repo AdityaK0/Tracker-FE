@@ -9,6 +9,8 @@ import DashboardPage from './pages/DashboardPage';
 import NotesPage from './pages/notes/NotesPage';
 import TrackersPage from './pages/trackers/TrackersPage';
 import CreateTrackerPage from './pages/trackers/CreateTrackerPage';
+import NewTrackerPage from './pages/trackers/NewTrackerPage';
+import AICreateTrackerPage from './pages/trackers/AICreateTrackerPage';
 import TrackerDetailPage from './pages/trackers/TrackerDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import TrashPage from './pages/TrashPage';
@@ -61,7 +63,9 @@ export default function App() {
           <Route index element={<DashboardPage />} />
           <Route path="notes" element={<NotesPage />} />
           <Route path="trackers" element={<TrackersPage />} />
-          <Route path="trackers/new" element={<CreateTrackerPage />} />
+          <Route path="trackers/new" element={<NewTrackerPage />} />
+          <Route path="trackers/new/manual" element={<CreateTrackerPage />} />
+          <Route path="trackers/new/ai" element={<AICreateTrackerPage />} />
           <Route path="trackers/:id" element={<TrackerDetailPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="trash" element={<TrashPage />} />

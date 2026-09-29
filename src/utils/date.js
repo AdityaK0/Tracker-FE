@@ -24,3 +24,20 @@ export function formatDate(isoStr, fmt = 'MMM d, yyyy') {
 export function formatDateTime(isoStr) {
   return formatDate(isoStr, "MMM d, yyyy 'at' h:mm a");
 }
+
+// Parse a date-only "YYYY-MM-DD" string as a local calendar date
+// (new Date("YYYY-MM-DD") would read it as UTC midnight and can shift the day).
+export function parseLocalDate(ymd) {
+  if (!ymd) return null;
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function formatLocalDate(ymd, fmt = 'MMM d, yyyy') {
+  const d = parseLocalDate(ymd);
+  return d ? format(d, fmt) : '—';
+}
+
+export function todayYMD() {
+  return format(new Date(), 'yyyy-MM-dd');
+}
