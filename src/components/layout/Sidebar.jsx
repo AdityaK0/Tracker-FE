@@ -54,7 +54,7 @@ export default function Sidebar({ onClose = () => {} }) {
             className="text-sm font-black uppercase tracking-tight text-[#111111]"
             style={{ fontFamily: "'Space Grotesk', sans-serif" }}
           >
-            HabitFlow
+            Habbit Tracker
           </span>
         </div>
       </div>

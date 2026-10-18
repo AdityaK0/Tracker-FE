@@ -1,16 +1,27 @@
 import { apiClient } from './client';
+import { setTokens, setSessionExpiresAt } from './tokenStore';
 
-// Auth
+// Auth. login/register are the ONLY two endpoints that mint a session, so
+// this is where the returned tokens + absolute session expiration are written
+// to the token store; every other call just reads them (see tokenStore.js).
 export const authApi = {
   login: (username, password) =>
     apiClient
       .post('/auth/login', { username, password })
-      .then((r) => r.data),
+      .then((r) => {
+        setTokens({ accessToken: r.data.access_token, refreshToken: r.data.refresh_token });
+        setSessionExpiresAt(r.data.session_expires_at);
+        return r.data;
+      }),
 
   register: (username, fullname, email, password) =>
     apiClient
       .post('/auth/register', { username, fullname, email, password })
-      .then((r) => r.data),
+      .then((r) => {
+        setTokens({ accessToken: r.data.access_token, refreshToken: r.data.refresh_token });
+        setSessionExpiresAt(r.data.session_expires_at);
+        return r.data;
+      }),
 
   logout: (refresh_token) =>
     apiClient.post('/auth/logout', { refresh_token }),

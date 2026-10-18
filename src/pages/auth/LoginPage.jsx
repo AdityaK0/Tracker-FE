@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { motion } from 'framer-motion';
 import { Eye, EyeOff, Zap } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { BASE_URL } from '../../api/client';
 import { toast } from '../../components/ui/Toaster';
 
 const schema = z.object({
@@ -53,7 +54,7 @@ export default function LoginPage() {
   // Google code exchange; the SPA just hands off navigation and waits for
   // the browser to come back to /auth/success.
   const handleGoogleLogin = () => {
-    window.location.href = 'http://localhost:8001/auth/google/login';
+    window.location.href = `${BASE_URL}/auth/google/login`;
   };
 
   return (
@@ -71,7 +72,7 @@ export default function LoginPage() {
               <Zap className="w-5 h-5 text-white" />
             </div>
             <h1 className="text-2xl font-black uppercase tracking-tight text-[#111111]" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              HabitFlow
+              Habbit Tracker
             </h1>
             <p className="text-xs text-zinc-400 mt-1.5 uppercase tracking-widest font-medium">Sign in to continue</p>
           </div>

@@ -52,7 +52,7 @@ export default function RegisterPage() {
               <Zap className="w-5 h-5 text-white" />
             </div>
             <h1 className="text-2xl font-black uppercase tracking-tight text-[#111111]" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              HabitFlow
+              Habbit Tracker
             </h1>
             <p className="text-xs text-zinc-400 mt-1.5 uppercase tracking-widest font-medium">Create your account</p>
           </div>

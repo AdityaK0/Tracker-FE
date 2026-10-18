@@ -88,7 +88,7 @@ export default function AppLayout() {
               <Zap className="w-3 h-3 text-white" />
             </div>
             <span className="text-sm font-black uppercase tracking-tight text-[#111111]" style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-              HabitFlow
+              Habbit Tracker
             </span>
           </div>
         </header>

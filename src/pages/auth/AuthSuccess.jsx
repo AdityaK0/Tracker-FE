@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { clearTokens } from '../../api/tokenStore';
 import { toast } from '../../components/ui/Toaster';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 
@@ -43,8 +44,7 @@ export default function AuthSuccess() {
         toast.success('Signed in with Google');
         navigate('/', { replace: true });
       } catch {
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('refresh_token');
+        clearTokens();
         toast.error('Google sign-in failed. Please try again.');
         navigate('/login', { replace: true });
       }
