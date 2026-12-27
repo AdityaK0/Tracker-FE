@@ -1,10 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, StickyNote, Target, LogOut, Zap, User, Settings, Trash2, ChevronUp, UserCog } from 'lucide-react';
+import { LayoutDashboard, StickyNote, Target, LogOut, Zap, Trash2, ChevronUp, UserCog } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../utils/cn';
 import { toast } from '../ui/Toaster';
+import { BASE_URL } from '../../api/client';
 
 const navItems = [
   { to: '/',         label: 'Dashboard', icon: LayoutDashboard, end: true  },
@@ -38,7 +39,7 @@ export default function Sidebar({ onClose = () => {} }) {
     navigate('/login');
   };
 
-  const avatarUrl = user?.avatar_path ? `http://localhost:8001/${user.avatar_path}` : null;
+  const avatarUrl = user?.avatar_path ? `${BASE_URL}/${user.avatar_path}` : null;
   const initials = user?.fullname?.[0]?.toUpperCase() ?? user?.username?.[0]?.toUpperCase() ?? 'U';
   const displayName = user?.display_name || user?.fullname || user?.username;
 
@@ -101,22 +102,6 @@ export default function Sidebar({ onClose = () => {} }) {
                 <p className="text-[10px] text-zinc-400 truncate mt-0.5">{user?.email}</p>
               </div>
               <div className="p-1">
-                <button
-                  onClick={() => { setDropdownOpen(false); onClose(); navigate('/profile'); }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-500 hover:text-[#111111] hover:bg-zinc-50 transition-colors text-left"
-                  style={{ fontFamily: "'Space Grotesk', sans-serif", borderRadius: '2px' }}
-                >
-                  <User className="w-3 h-3" />Profile
-                </button>
-                <button
-                  onClick={() => { setDropdownOpen(false); onClose(); navigate('/profile?tab=settings'); }}
-                  className="w-full flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-zinc-500 hover:text-[#111111] hover:bg-zinc-50 transition-colors text-left"
-                  style={{ fontFamily: "'Space Grotesk', sans-serif", borderRadius: '2px' }}
-                >
-                  <Settings className="w-3 h-3" />Settings
-                </button>
-              </div>
-              <div className="border-t border-zinc-100 p-1">
                 <button
                   onClick={handleLogout}
                   className="w-full flex items-center gap-2 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-red-500 hover:bg-red-50 transition-colors text-left"

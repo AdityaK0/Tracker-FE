@@ -11,7 +11,7 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import TelegramCard from '../components/integrations/TelegramCard';
 import { profileApi } from '../api/endpoints';
-import { apiClient } from '../api/client';
+import { apiClient, BASE_URL } from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
 import { toast } from '../components/ui/Toaster';
@@ -40,7 +40,7 @@ const passwordSchema = z.object({
 
 function AvatarUpload({ profile, onUpload, onDelete, isUploading }) {
   const fileRef = useRef(null);
-  const avatarUrl = profile?.avatar_path ? `http://localhost:8001/${profile.avatar_path}` : null;
+  const avatarUrl = profile?.avatar_path ? `${BASE_URL}/${profile.avatar_path}` : null;
   const initials = (profile?.display_name || profile?.fullname || profile?.username || 'U')[0].toUpperCase();
 
   return (
