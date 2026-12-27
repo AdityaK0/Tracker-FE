@@ -68,6 +68,10 @@ export const trackersApi = {
       .patch(`/trackers/${id}/progress`, { day_index, habit_id, completed })
       .then((r) => r.data),
 
+  // Edit setup + habit columns. habits = full ordered list; { habit_id: null } adds a habit from today.
+  updateStructure: (id, data) =>
+    apiClient.put(`/trackers/${id}/structure`, data).then((r) => r.data),
+
   togglePin: (id) => apiClient.patch(`/trackers/${id}/pin`).then((r) => r.data),
 
   upsertDayNote: (id, dayIndex, content) =>

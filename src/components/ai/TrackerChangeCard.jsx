@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Minus } from 'lucide-react';
+import { ArrowRight, Check, Minus, Plus } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
 const STATUS_LABEL = {
@@ -10,7 +10,8 @@ const STATUS_LABEL = {
 // Before/after view of a proposed change to an existing tracker. Nothing changes until Apply.
 export default function TrackerChangeCard({ proposal, onApply, onDismiss, isBusy }) {
   const { summary, revision, before } = proposal.payload;
-  const kept = new Map(revision.habits.map(h => [h.habit_id, h.name]));
+  const kept = new Map(revision.habits.filter(h => h.habit_id != null).map(h => [h.habit_id, h.name]));
+  const hasAdded = revision.habits.some(h => h.habit_id == null);
   const removed = before.habits.filter(h => !kept.has(h.habit_id));
   const beforeNames = new Map(before.habits.map(h => [h.habit_id, h.name]));
   const pending = proposal.status === 'pending';
@@ -28,12 +29,29 @@ export default function TrackerChangeCard({ proposal, onApply, onDismiss, isBusy
           <span className="font-medium text-[#111111]">{revision.name}</span>
         </p>
       )}
+      {revision.duration_days != null && (
+        <p className="flex flex-wrap items-center gap-1.5 mt-2 text-xs">
+          <span className="text-zinc-400">Duration</span>
+          <span className="line-through text-zinc-400">{before.duration_days} days</span>
+          <ArrowRight className="w-3 h-3 text-zinc-400" />
+          <span className="font-medium text-[#111111]">{revision.duration_days} days</span>
+        </p>
+      )}
       {revision.description !== null && revision.description !== undefined && (
         <p className="mt-2 text-xs"><span className="text-zinc-400">Description</span> <span className="text-[#111111]">{revision.description || '(removed)'}</span></p>
       )}
 
       <ul className="mt-3 space-y-1">
-        {revision.habits.map(habit => {
+        {revision.habits.map((habit, index) => {
+          if (habit.habit_id == null) {
+            return (
+              <li key={`new-${index}`} className="flex items-center gap-2">
+                <Plus className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" aria-hidden="true" />
+                <span className="text-[#111111]">{habit.name}</span>
+                <span className="text-xs text-emerald-700">new</span>
+              </li>
+            );
+          }
           const previous = beforeNames.get(habit.habit_id);
           return (
             <li key={habit.habit_id} className="flex items-center gap-2">
@@ -52,6 +70,9 @@ export default function TrackerChangeCard({ proposal, onApply, onDismiss, isBusy
         ))}
       </ul>
 
+      {hasAdded && pending && (
+        <p className="text-xs text-zinc-500 mt-3">New habits count from today. Past days aren't counted as missed.</p>
+      )}
       {removed.length > 0 && pending && (
         <p className="text-xs text-zinc-500 mt-3">
           Removing a habit deletes its check-ins. Finished days stay recorded in the tracker's history.

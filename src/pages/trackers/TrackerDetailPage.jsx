@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft, Flame, Trophy, Clock, Target,
-  CheckSquare, XSquare, Trash2, Sparkles,
+  CheckSquare, XSquare, Trash2, Sparkles, Pencil,
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { trackersApi } from '../../api/endpoints';
@@ -16,6 +16,7 @@ import { toast } from '../../components/ui/Toaster';
 import { formatDate } from '../../utils/date';
 import { useAIConfig } from '../../hooks/useAIConfig';
 import TrackerAssistantPanel from '../../components/ai/TrackerAssistantPanel';
+import EditTrackerModal from '../../components/trackers/EditTrackerModal';
 
 const statusVariantMap = {
   active: 'active',
@@ -32,6 +33,7 @@ export default function TrackerDetailPage() {
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
   const { enabled: aiEnabled } = useAIConfig();
   const [expandedDay, setExpandedDay] = useState(null);
   const [noteText, setNoteText] = useState('');
@@ -144,6 +146,14 @@ export default function TrackerDetailPage() {
             <p className="text-xs text-[#888888] mt-0.5">{tracker.description}</p>
           )}
         </div>
+        <button
+          onClick={() => setEditOpen(true)}
+          className="btn-secondary flex-shrink-0 text-xs px-2.5 py-1.5"
+          aria-label="Edit tracker"
+        >
+          <Pencil className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Edit</span>
+        </button>
         {aiEnabled && (
           <button
             onClick={() => setAssistantOpen(true)}
@@ -215,6 +225,9 @@ export default function TrackerDetailPage() {
                     className="px-3 py-2.5 text-center text-[10px] font-medium text-[#888888] normal-case leading-snug"
                   >
                     {habit.name}
+                    {habit.start_day > 0 && (
+                      <span className="block text-[9px] text-[#AAAAAA] mt-0.5">from day {habit.start_day + 1}</span>
+                    )}
                   </th>
                 ))}
               </tr>
@@ -230,7 +243,8 @@ export default function TrackerDetailPage() {
                 const hasNote     = Boolean(noteMap[String(dayIndex)]);
                 const canNote     = !isFuture; // today and past can show/add notes
 
-                const habitIds = tracker.habits.map(h => h.id);
+                // Habits added later only count from their start day.
+                const habitIds = tracker.habits.filter(h => (h.start_day ?? 0) <= dayIndex).map(h => h.id);
                 const snapshotDay = tracker.history?.days?.[String(dayIndex)];
                 const doneCount = isToday
                   ? habitIds.filter(hid => isHabitDone(dayIndex, hid)).length
@@ -297,6 +311,13 @@ export default function TrackerDetailPage() {
                       {/* Habit checkbox cells */}
                       {tracker.habits.map(habit => {
                         const done = isHabitDone(dayIndex, habit.id);
+                        if (dayIndex < (habit.start_day ?? 0)) {
+                          return (
+                            <td key={habit.id} className="px-1 py-1 text-center align-middle">
+                              <span className="text-xs text-[#DDDDDD] select-none" title="Habit added later. Not counted on this day.">–</span>
+                            </td>
+                          );
+                        }
                         return (
                           <td key={habit.id} className="px-1 py-1 text-center align-middle">
                             <button
@@ -399,6 +420,8 @@ export default function TrackerDetailPage() {
         confirmLabel="Delete tracker"
         isLoading={deleteMutation.isPending}
       />
+
+      <EditTrackerModal tracker={tracker} open={editOpen} onClose={() => setEditOpen(false)} />
 
       {aiEnabled && (
         <TrackerAssistantPanel
