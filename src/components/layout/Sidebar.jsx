@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, StickyNote, Target, LogOut, Zap, User, Settings, Trash2, ChevronUp } from 'lucide-react';
+import { LayoutDashboard, StickyNote, Target, LogOut, Zap, User, Settings, Trash2, ChevronUp, UserCog } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../utils/cn';
@@ -11,6 +11,7 @@ const navItems = [
   { to: '/notes',    label: 'Notes',     icon: StickyNote,      end: false },
   { to: '/trackers', label: 'Trackers',  icon: Target,          end: false },
   { to: '/trash',    label: 'Trash',     icon: Trash2,          end: false },
+  { to: '/profile',  label: 'Account',   icon: UserCog,         end: false },
 ];
 
 export default function Sidebar({ onClose = () => {} }) {

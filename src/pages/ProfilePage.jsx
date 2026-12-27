@@ -6,8 +6,10 @@ import { z } from 'zod';
 import { motion } from 'framer-motion';
 import {
   Camera, User, MapPin, Globe, Phone, Mail, Calendar,
-  Shield, Save, CheckCircle2, Clock, Lock
+  Shield, Save, CheckCircle2, Clock, Lock, Plug, Settings
 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import TelegramCard from '../components/integrations/TelegramCard';
 import { profileApi } from '../api/endpoints';
 import { apiClient } from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
@@ -129,7 +131,11 @@ function FormField({ label, error, children, hint }) {
 export default function ProfilePage() {
   const { refreshUser } = useAuth();
   const qc = useQueryClient();
-  const [activeTab, setActiveTab] = useState('profile');
+  // The tab lives in the URL (?tab=settings) so menu links and reloads land on it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('tab');
+  const activeTab = ['settings', 'security', 'integrations'].includes(requested) ? 'settings' : 'profile';
+  const setActiveTab = (tab) => setSearchParams(tab === 'profile' ? {} : { tab }, { replace: true });
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 
   const { data: profile, isLoading } = useQuery({
@@ -224,7 +230,7 @@ export default function ProfilePage() {
 
   const tabs = [
     { id: 'profile', label: 'Profile', icon: User },
-    { id: 'security', label: 'Security', icon: Shield },
+    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
   return (
@@ -232,7 +238,7 @@ export default function ProfilePage() {
       {/* Page header */}
       <div className="mb-8">
         <h1 className="text-2xl font-light text-[#111111] tracking-tighter mb-1">Account</h1>
-        <p className="text-[#888888] text-sm font-light">Manage your profile and preferences</p>
+        <p className="text-[#888888] text-sm font-light">Your profile, integrations and password</p>
       </div>
 
       {/* Tabs */}
@@ -373,8 +379,19 @@ export default function ProfilePage() {
         </div>
       )}
 
-      {activeTab === 'security' && (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="max-w-lg">
+      {activeTab === 'settings' && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="grid lg:grid-cols-2 gap-6 items-start">
+          <section aria-labelledby="settings-integrations">
+            <h2 id="settings-integrations" className="section-label mb-3 flex items-center gap-1.5">
+              <Plug className="w-3 h-3" /> Integrations
+            </h2>
+            <TelegramCard />
+          </section>
+
+          <section aria-labelledby="settings-password">
+            <h2 id="settings-password" className="section-label mb-3 flex items-center gap-1.5">
+              <Lock className="w-3 h-3" /> Password
+            </h2>
           <div className="card p-6 space-y-5">
             <div className="pb-4 border-b border-[#F2F2F2]">
               <h3 className="text-sm font-medium text-[#111111] flex items-center gap-2">
@@ -399,20 +416,7 @@ export default function ProfilePage() {
               </button>
             </form>
           </div>
-
-          {/* Future integrations placeholder */}
-          <div className="card p-6 mt-4">
-            <h3 className="text-sm font-medium text-[#111111] mb-1">Connected Accounts</h3>
-            <p className="text-xs text-[#888888] font-light mb-4">Social login and integrations coming soon</p>
-            <div className="space-y-2">
-              {['Google', 'GitHub', 'Discord'].map(name => (
-                <div key={name} className="flex items-center justify-between py-2.5 border-b border-[#F7F7F7] last:border-0">
-                  <span className="text-sm text-[#555555]">{name}</span>
-                  <span className="text-xs text-[#888888] bg-[#F2F2F2] px-2.5 py-1 rounded-full">Coming soon</span>
-                </div>
-              ))}
-            </div>
-          </div>
+          </section>
         </motion.div>
       )}
     </div>

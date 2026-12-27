@@ -156,7 +156,9 @@ export const aiApi = {
 
   // Natural-language check-in across today's trackers
   checkInToday: () => apiClient.get('/ai/check-ins/today').then(r => r.data),
-  createCheckIn: (content) => apiClient.post('/ai/check-ins', { content }).then(r => r.data),
+  // clarification answers the AI's question about the same text; trackerId limits it to one tracker
+  createCheckIn: (content, { clarification, trackerId } = {}) =>
+    apiClient.post('/ai/check-ins', { content, clarification, tracker_id: trackerId }).then(r => r.data),
   // Returns { applied, failed, notes_saved, conversation }
   applyCheckIn: (id, proposalId, include, includeNotes) =>
     apiClient.post(`/ai/check-ins/${id}/proposals/${proposalId}/apply`, { include, include_notes: includeNotes }).then(r => r.data),
@@ -166,6 +168,16 @@ export const aiApi = {
   // Weekly reviews
   listReviews: (trackerId) => apiClient.get(`/trackers/${trackerId}/ai/reviews`).then(r => r.data),
   generateReview: (trackerId) => apiClient.post(`/trackers/${trackerId}/ai/reviews`).then(r => r.data),
+};
+
+// Telegram bot connection
+export const telegramApi = {
+  // { enabled, bot_username, linked, link }
+  status: () => apiClient.get('/telegram/status').then(r => r.data),
+  // { url, expires_in, bot_username }: open url (t.me deep link) and tap Start
+  connect: () => apiClient.post('/telegram/connect').then(r => r.data),
+  updateSettings: (data) => apiClient.patch('/telegram/settings', data).then(r => r.data),
+  unlink: () => apiClient.delete('/telegram/link'),
 };
 
 export function apiErrorMessage(error, fallback = 'Something went wrong. Please try again.') {

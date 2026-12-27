@@ -61,7 +61,7 @@ export default function BottomNav() {
               <div className={cn('w-10 h-10 flex items-center justify-center rounded-xl transition-colors', isActive && 'bg-[#F2F2F2]')}>
                 <User className="w-5 h-5" />
               </div>
-              <span className="text-[10px] font-normal">Profile</span>
+              <span className="text-[10px] font-normal">Account</span>
             </>
           )}
         </NavLink>

@@ -107,7 +107,9 @@ export default function AICheckInModal() {
   });
 
   const createMutation = useMutation({
-    mutationFn: () => aiApi.createCheckIn(text.trim()),
+    mutationFn: (clarification) => aiApi.createCheckIn(
+      text.trim(), typeof clarification === 'string' ? { clarification } : undefined,
+    ),
     onSuccess: (conversation) => {
       setResult(conversation);
       setExcluded(new Set());
@@ -237,6 +239,27 @@ export default function AICheckInModal() {
                   </button>
                 </div>
               </form>
+            ) : payload.clarify ? (
+              <div className="p-4 space-y-3">
+                <p className="text-sm font-semibold text-[#111111]">🤔 {payload.clarify.question}</p>
+                <div className="flex flex-col gap-1.5">
+                  {payload.clarify.options.map(option => (
+                    <button
+                      key={option}
+                      type="button"
+                      disabled={createMutation.isPending}
+                      onClick={() => createMutation.mutate(option)}
+                      className="text-left text-sm px-3 py-2 border border-[#E5E5E5] hover:border-[#111111] rounded-md"
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex justify-between">
+                  <button type="button" onClick={dismiss} className="btn-secondary text-xs">Edit message</button>
+                  {createMutation.isPending && <span className="text-xs text-[#888888]">Reading your day…</span>}
+                </div>
+              </div>
             ) : (
               <div className="p-4 space-y-3">
                 <p className="text-sm text-[#333333]">{payload.summary}</p>
