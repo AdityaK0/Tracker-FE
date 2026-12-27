@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../contexts/AuthContext';
 import { cn } from '../../utils/cn';
 import { toast } from '../ui/Toaster';
-import { BASE_URL } from '../../api/client';
+import { avatarSrc } from '../../utils/avatar';
 
 const navItems = [
   { to: '/',         label: 'Dashboard', icon: LayoutDashboard, end: true  },
@@ -39,7 +39,7 @@ export default function Sidebar({ onClose = () => {} }) {
     navigate('/login');
   };
 
-  const avatarUrl = user?.avatar_path ? `${BASE_URL}/${user.avatar_path}` : null;
+  const avatarUrl = avatarSrc(user?.avatar_path);
   const initials = user?.fullname?.[0]?.toUpperCase() ?? user?.username?.[0]?.toUpperCase() ?? 'U';
   const displayName = user?.display_name || user?.fullname || user?.username;
 
@@ -123,7 +123,7 @@ export default function Sidebar({ onClose = () => {} }) {
           style={{ borderRadius: '4px' }}
         >
           {avatarUrl ? (
-            <img src={avatarUrl} alt="" className="w-7 h-7 object-cover flex-shrink-0 border border-black/10" style={{ borderRadius: '4px' }} />
+            <img src={avatarUrl} alt="" referrerPolicy="no-referrer" className="w-7 h-7 object-cover flex-shrink-0 border border-black/10" style={{ borderRadius: '4px' }} />
           ) : (
             <div className="w-7 h-7 bg-[#111111] flex items-center justify-center flex-shrink-0" style={{ borderRadius: '4px' }}>
               <span className="text-white text-[10px] font-black">{initials}</span>

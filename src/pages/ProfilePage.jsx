@@ -11,7 +11,9 @@ import {
 import { useSearchParams } from 'react-router-dom';
 import TelegramCard from '../components/integrations/TelegramCard';
 import { profileApi } from '../api/endpoints';
-import { apiClient, BASE_URL } from '../api/client';
+import { apiClient } from '../api/client';
+import { avatarSrc } from '../utils/avatar';
+import GoogleBadge from '../components/account/GoogleBadge';
 import { useAuth } from '../contexts/AuthContext';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
 import { toast } from '../components/ui/Toaster';
@@ -29,10 +31,11 @@ const profileSchema = z.object({
   phone_number: z.string().min(10).max(15).optional().or(z.literal('')),
 });
 
-const passwordSchema = z.object({
-  current_password: z.string().min(6),
-  new_password: z.string().min(6).max(70),
-  confirm_password: z.string().min(6),
+// Accounts created with Google have no password yet, so they set one without a current password.
+const makePasswordSchema = (hasPassword) => z.object({
+  current_password: hasPassword ? z.string().min(1, 'Enter your current password') : z.string().optional(),
+  new_password: z.string().min(6, 'At least 6 characters').max(70),
+  confirm_password: z.string().min(6, 'At least 6 characters'),
 }).refine(d => d.new_password === d.confirm_password, {
   message: "Passwords don't match",
   path: ['confirm_password'],
@@ -40,7 +43,7 @@ const passwordSchema = z.object({
 
 function AvatarUpload({ profile, onUpload, onDelete, isUploading }) {
   const fileRef = useRef(null);
-  const avatarUrl = profile?.avatar_path ? `${BASE_URL}/${profile.avatar_path}` : null;
+  const avatarUrl = avatarSrc(profile?.avatar_path);
   const initials = (profile?.display_name || profile?.fullname || profile?.username || 'U')[0].toUpperCase();
 
   return (
@@ -48,7 +51,7 @@ function AvatarUpload({ profile, onUpload, onDelete, isUploading }) {
       <div className="relative group">
         <div className="w-24 h-24 rounded-full overflow-hidden border-2 border-[#E5E5E5] bg-[#F2F2F2]">
           {avatarUrl ? (
-            <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover" />
+            <img src={avatarUrl} alt="avatar" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full bg-[#111111] flex items-center justify-center">
               <span className="text-white text-2xl font-light">{initials}</span>
@@ -118,10 +121,13 @@ function InfoRow({ icon: Icon, label, value }) {
 }
 
 function FormField({ label, error, children, hint }) {
+  // The label wraps its input, so clicking it focuses the field and screen readers name it.
   return (
     <div>
-      <label className="block text-sm font-normal text-[#111111] mb-1.5">{label}</label>
-      {children}
+      <label className="block">
+        <span className="block text-sm font-normal text-[#111111] mb-1.5">{label}</span>
+        {children}
+      </label>
       {hint && !error && <p className="text-xs text-[#888888] mt-1 font-light">{hint}</p>}
       {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
     </div>
@@ -159,7 +165,7 @@ export default function ProfilePage() {
   });
 
   const { register: regPwd, handleSubmit: handlePwdSubmit, formState: { errors: pwdErrors, isSubmitting: isPwdSubmitting }, reset: resetPwd } = useForm({
-    resolver: zodResolver(passwordSchema),
+    resolver: zodResolver(makePasswordSchema(profile?.has_password !== false)),
   });
 
   const invalidateProfile = useCallback(() => {
@@ -211,12 +217,14 @@ export default function ProfilePage() {
 
   const handlePasswordChange = async (data) => {
     try {
+      const settingFirst = profile?.has_password === false;
       await apiClient.post('/users/change-password', {
-        current_password: data.current_password,
+        current_password: settingFirst ? undefined : data.current_password,
         new_password: data.new_password,
       });
-      toast.success('Password changed');
+      toast.success(settingFirst ? 'Password set. You can now also sign in with your username.' : 'Password changed');
       resetPwd();
+      invalidateProfile();
     } catch (err) {
       toast.error(err?.response?.data?.message ?? 'Failed to change password');
     }
@@ -393,26 +401,50 @@ export default function ProfilePage() {
               <Lock className="w-3 h-3" /> Password
             </h2>
           <div className="card p-6 space-y-5">
-            <div className="pb-4 border-b border-[#F2F2F2]">
-              <h3 className="text-sm font-medium text-[#111111] flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#888888]" /> Change Password
-              </h3>
-              <p className="text-xs text-[#888888] font-light mt-0.5">Use a strong password you don&apos;t use elsewhere</p>
-            </div>
+            {profile?.has_password === false ? (
+              <div className="pb-4 border-b border-[#F2F2F2] space-y-2">
+                {profile?.google_linked && <GoogleBadge />}
+                <h3 className="text-sm font-medium text-[#111111] flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-[#888888]" /> Set a password
+                </h3>
+                <p className="text-xs text-[#555555]">
+                  You signed in with Google, so your account has no password yet. Set one if you also want to
+                  sign in with your username and password. Google sign-in keeps working.
+                </p>
+                <p className="text-xs text-[#888888]">
+                  Your username: <span className="font-mono text-[#111111]">{profile?.username}</span>
+                  <span className="text-[#AAAAAA]"> (you can change it in the Profile tab)</span>
+                </p>
+              </div>
+            ) : (
+              <div className="pb-4 border-b border-[#F2F2F2] space-y-2">
+                {profile?.google_linked && <GoogleBadge label="Google linked" />}
+                <h3 className="text-sm font-medium text-[#111111] flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-[#888888]" /> Change password
+                </h3>
+                <p className="text-xs text-[#888888] font-light">
+                  {profile?.google_linked
+                    ? 'You can sign in with Google or with your username and password.'
+                    : 'Use a strong password you don\'t use elsewhere'}
+                </p>
+              </div>
+            )}
 
             <form onSubmit={handlePwdSubmit(handlePasswordChange)} className="space-y-4">
-              <FormField label="Current password" error={pwdErrors.current_password?.message}>
-                <input {...regPwd('current_password')} type="password" className="input-base" placeholder="••••••••" />
-              </FormField>
+              {profile?.has_password !== false && (
+                <FormField label="Current password" error={pwdErrors.current_password?.message}>
+                  <input {...regPwd('current_password')} type="password" autoComplete="current-password" className="input-base" placeholder="••••••••" />
+                </FormField>
+              )}
               <FormField label="New password" error={pwdErrors.new_password?.message}>
-                <input {...regPwd('new_password')} type="password" className="input-base" placeholder="••••••••" />
+                <input {...regPwd('new_password')} type="password" autoComplete="new-password" className="input-base" placeholder="••••••••" />
               </FormField>
               <FormField label="Confirm new password" error={pwdErrors.confirm_password?.message}>
-                <input {...regPwd('confirm_password')} type="password" className="input-base" placeholder="••••••••" />
+                <input {...regPwd('confirm_password')} type="password" autoComplete="new-password" className="input-base" placeholder="••••••••" />
               </FormField>
               <button type="submit" disabled={isPwdSubmitting} className="btn-primary w-full flex items-center justify-center gap-2">
                 <Shield className="w-3.5 h-3.5" />
-                {isPwdSubmitting ? 'Updating…' : 'Update password'}
+                {isPwdSubmitting ? 'Saving…' : profile?.has_password === false ? 'Set password' : 'Update password'}
               </button>
             </form>
           </div>
