@@ -51,9 +51,9 @@ describe('EditTrackerModal', () => {
       description: 'Get fit',
       duration_days: 45,
       habits: [
-        { habit_id: 1, name: 'Walk 8k steps' },
-        { habit_id: 3, name: 'Water' },
-        { habit_id: null, name: 'Meditate' },
+        { habit_id: 1, name: 'Walk 8k steps', kind: 'check', target: null, unit: null },
+        { habit_id: 3, name: 'Water', kind: 'check', target: null, unit: null },
+        { habit_id: null, name: 'Meditate', kind: 'check', target: null, unit: null },
       ],
     }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());

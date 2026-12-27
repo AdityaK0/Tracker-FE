@@ -3,10 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft, Flame, Trophy, Clock, Target,
-  CheckSquare, XSquare, Trash2, Sparkles, Pencil,
+  CheckSquare, XSquare, Trash2, Sparkles, Pencil, BarChart3,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { trackersApi } from '../../api/endpoints';
+import { trackersApi, apiErrorMessage } from '../../api/endpoints';
 import Badge from '../../components/ui/Badge';
 import ProgressBar from '../../components/ui/ProgressBar';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
@@ -17,6 +17,8 @@ import { formatDate } from '../../utils/date';
 import { useAIConfig } from '../../hooks/useAIConfig';
 import TrackerAssistantPanel from '../../components/ai/TrackerAssistantPanel';
 import EditTrackerModal from '../../components/trackers/EditTrackerModal';
+import MeasureCell from '../../components/trackers/MeasureCell';
+import { isMeasurable, targetLabel } from '../../utils/habits';
 
 const statusVariantMap = {
   active: 'active',
@@ -49,10 +51,14 @@ export default function TrackerDetailPage() {
   });
 
   const progressMutation = useMutation({
-    mutationFn: ({ dayIndex, habitId, completed }) =>
-      trackersApi.updateProgress(trackerId, dayIndex, habitId, completed),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['tracker', trackerId] }),
-    onError: () => toast.error('Failed to save progress'),
+    mutationFn: ({ dayIndex, habitId, completed, value }) =>
+      trackersApi.updateProgress(trackerId, dayIndex, habitId, completed, value),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tracker', trackerId] });
+      qc.invalidateQueries({ queryKey: ['dashboard'] });
+      qc.invalidateQueries({ queryKey: ['insights', trackerId] });
+    },
+    onError: (error) => toast.error(apiErrorMessage(error, 'Failed to save progress')),
   });
 
   const noteMutation = useMutation({
@@ -117,6 +123,9 @@ export default function TrackerDetailPage() {
   const isHabitDone = (dayIndex, habitId) =>
     tracker.progress.some(p => p.day_index === dayIndex && p.habit_id === habitId && p.completed);
 
+  const habitValue = (dayIndex, habitId) =>
+    tracker.progress.find(p => p.day_index === dayIndex && p.habit_id === habitId)?.value ?? 0;
+
   const toggleProgress = (dayIndex, habitId) => {
     progressMutation.mutate({ dayIndex, habitId, completed: !isHabitDone(dayIndex, habitId) });
   };
@@ -146,6 +155,14 @@ export default function TrackerDetailPage() {
             <p className="text-xs text-[#888888] mt-0.5">{tracker.description}</p>
           )}
         </div>
+        <button
+          onClick={() => navigate(`/trackers/${trackerId}/insights`)}
+          className="btn-secondary flex-shrink-0 text-xs px-2.5 py-1.5"
+          aria-label="Insights"
+        >
+          <BarChart3 className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Insights</span>
+        </button>
         <button
           onClick={() => setEditOpen(true)}
           className="btn-secondary flex-shrink-0 text-xs px-2.5 py-1.5"
@@ -225,6 +242,9 @@ export default function TrackerDetailPage() {
                     className="px-3 py-2.5 text-center text-[10px] font-medium text-[#888888] normal-case leading-snug"
                   >
                     {habit.name}
+                    {targetLabel(habit) && (
+                      <span className="block text-[9px] text-[#555555] mt-0.5 font-semibold">{targetLabel(habit)} / day</span>
+                    )}
                     {habit.start_day > 0 && (
                       <span className="block text-[9px] text-[#AAAAAA] mt-0.5">from day {habit.start_day + 1}</span>
                     )}
@@ -315,6 +335,25 @@ export default function TrackerDetailPage() {
                           return (
                             <td key={habit.id} className="px-1 py-1 text-center align-middle">
                               <span className="text-xs text-[#DDDDDD] select-none" title="Habit added later. Not counted on this day.">–</span>
+                            </td>
+                          );
+                        }
+                        if (isMeasurable(habit)) {
+                          return (
+                            <td key={habit.id} className="px-1 py-1 text-center align-middle">
+                              {isFuture ? (
+                                <span className="text-[10px] text-[#E5E5E5]">·</span>
+                              ) : (
+                                <MeasureCell
+                                  habit={habit}
+                                  value={habitValue(dayIndex, habit.id)}
+                                  done={done}
+                                  editable={!isImmutable}
+                                  disabled={progressMutation.isPending}
+                                  lockedTitle="Past days are locked"
+                                  onSave={(value) => progressMutation.mutate({ dayIndex, habitId: habit.id, value })}
+                                />
+                              )}
                             </td>
                           );
                         }

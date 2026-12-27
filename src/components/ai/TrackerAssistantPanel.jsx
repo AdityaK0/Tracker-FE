@@ -12,15 +12,21 @@ import TrackerChangeCard from './TrackerChangeCard';
 
 const SUGGESTED_QUESTIONS = [
   'How am I doing?',
+  'Which weekday do I struggle on?',
+  'Note for today: felt great',
   'What changed recently?',
   'Why am I falling behind?',
   'Analyze my progress',
   'Help me get back on track',
 ];
 
-export default function TrackerAssistantPanel({ trackerId, trackerName, open, onClose }) {
+export default function TrackerAssistantPanel({ trackerId, trackerName, open, onClose, initialConversationId = null }) {
   const qc = useQueryClient();
-  const [conversationId, setConversationId] = useState(null);
+  const [conversationId, setConversationId] = useState(initialConversationId);
+
+  useEffect(() => {
+    if (open && initialConversationId) setConversationId(initialConversationId);
+  }, [open, initialConversationId]);
   const startedRef = useRef(false);
   const composerRef = useRef(null);
   const conversationKey = ['ai-tracker-conversation', trackerId, conversationId];
@@ -83,7 +89,11 @@ export default function TrackerAssistantPanel({ trackerId, trackerName, open, on
     return () => window.removeEventListener('keydown', handler);
   }, [open, onClose]);
 
-  const send = (content) => chat.run(() => aiApi.sendTrackerMessage(trackerId, conversationId, content), content);
+  // The assistant can write today's day note, so refresh the tracker after each reply.
+  const send = async (content) => {
+    const updated = await chat.run(() => aiApi.sendTrackerMessage(trackerId, conversationId, content), content);
+    if (updated) qc.invalidateQueries({ queryKey: ['tracker', trackerId] });
+  };
   const proposalsById = new Map((conversation?.proposals ?? []).map(p => [p.id, p]));
   const hasUserMessages = conversation?.messages.some(m => m.role === 'user');
   const ready = Boolean(conversation) && !chat.isSending;

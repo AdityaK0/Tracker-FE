@@ -19,7 +19,7 @@ export default defineConfig([
     },
     rules: {
       // No eslint-plugin-react, so JSX usage isn't tracked: ignore capitalised names (components/icons).
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'no-unused-vars': ['error', { varsIgnorePattern: '^([A-Z_]|motion$)', argsIgnorePattern: '^[A-Z_]' }],
     },
   },
 ])

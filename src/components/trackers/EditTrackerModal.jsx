@@ -5,6 +5,8 @@ import Modal from '../ui/Modal';
 import { trackersApi, apiErrorMessage } from '../../api/endpoints';
 import { toast } from '../ui/Toaster';
 import { cn } from '../../utils/cn';
+import HabitTypePicker from './HabitTypePicker';
+import { habitTypeError } from '../../utils/habits';
 
 const MAX_HABITS = 50;
 let tempId = 0;
@@ -15,7 +17,10 @@ function initialState(tracker) {
     description: tracker.description ?? '',
     durationDays: String(tracker.duration_days),
     startDate: tracker.start_date,
-    habits: tracker.habits.map(h => ({ key: `h${h.id}`, habitId: h.id, name: h.name, startDay: h.start_day ?? 0 })),
+    habits: tracker.habits.map(h => ({
+      key: `h${h.id}`, habitId: h.id, name: h.name, startDay: h.start_day ?? 0,
+      kind: h.kind || 'check', target: h.target ?? '', unit: h.unit ?? '',
+    })),
     removed: [],
   };
 }
@@ -26,11 +31,13 @@ export default function EditTrackerModal({ tracker, open, onClose }) {
   const qc = useQueryClient();
   const [form, setForm] = useState(() => initialState(tracker));
   const [newHabit, setNewHabit] = useState('');
+  const [newType, setNewType] = useState({ kind: 'check', target: '', unit: '' });
 
   useEffect(() => {
     if (open) {
       setForm(initialState(tracker));
       setNewHabit('');
+      setNewType({ kind: 'check', target: '', unit: '' });
     }
   }, [open, tracker]);
 
@@ -51,6 +58,7 @@ export default function EditTrackerModal({ tracker, open, onClose }) {
     const names = form.habits.map(h => h.name.trim().toLowerCase());
     if (names.some(n => !n)) e.habits = "Habit names can't be empty";
     else if (new Set(names).size !== names.length) e.habits = 'Habit names must be unique';
+    else if (form.habits.some(h => habitTypeError(h))) e.habits = 'Count and minute habits need a daily target of at least 1';
     const adding = form.habits.some(h => h.habitId === null);
     if (adding && ended && duration <= tracker.duration_days) {
       e.habits = 'This tracker has ended. Extend the duration to add habits.';
@@ -71,8 +79,8 @@ export default function EditTrackerModal({ tracker, open, onClose }) {
   });
 
   const update = (patch) => setForm(f => ({ ...f, ...patch }));
-  const setHabit = (key, name) =>
-    update({ habits: form.habits.map(h => (h.key === key ? { ...h, name } : h)) });
+  const setHabit = (key, patch) =>
+    update({ habits: form.habits.map(h => (h.key === key ? { ...h, ...patch } : h)) });
 
   const move = (index, delta) => {
     const habits = [...form.habits];
@@ -95,10 +103,11 @@ export default function EditTrackerModal({ tracker, open, onClose }) {
 
   const addHabit = () => {
     const name = newHabit.trim();
-    if (!name || form.habits.length >= MAX_HABITS) return;
+    if (!name || form.habits.length >= MAX_HABITS || habitTypeError(newType)) return;
     tempId += 1;
-    update({ habits: [...form.habits, { key: `new${tempId}`, habitId: null, name, startDay: null }] });
+    update({ habits: [...form.habits, { key: `new${tempId}`, habitId: null, name, startDay: null, ...newType }] });
     setNewHabit('');
+    setNewType({ kind: 'check', target: '', unit: '' });
   };
 
   const submit = (event) => {
@@ -108,7 +117,13 @@ export default function EditTrackerModal({ tracker, open, onClose }) {
       name: form.name.trim(),
       description: form.description.trim(),
       duration_days: Number(form.durationDays),
-      habits: form.habits.map(h => ({ habit_id: h.habitId, name: h.name.trim() })),
+      habits: form.habits.map(h => ({
+        habit_id: h.habitId,
+        name: h.name.trim(),
+        kind: h.kind || 'check',
+        target: h.kind && h.kind !== 'check' ? Number(h.target) : null,
+        unit: h.kind === 'count' ? (String(h.unit || '').trim() || null) : h.kind === 'duration' ? 'min' : null,
+      })),
     };
     if (!started && form.startDate !== tracker.start_date) body.start_date = form.startDate;
     mutation.mutate(body);
@@ -178,13 +193,14 @@ export default function EditTrackerModal({ tracker, open, onClose }) {
           <p className="section-label mb-1.5">Habits (columns)</p>
           <ul className="space-y-1.5" aria-label="Habits">
             {form.habits.map((habit, index) => (
-              <li key={habit.key} className="flex items-center gap-1.5">
+              <li key={habit.key} className="border border-[#F0F0F0] rounded-md p-2 space-y-1.5">
+                <div className="flex items-center gap-1.5">
                 <input
                   aria-label={`Habit ${index + 1}`}
                   className="input-base flex-1"
                   value={habit.name}
                   maxLength={200}
-                  onChange={e => setHabit(habit.key, e.target.value)}
+                  onChange={e => setHabit(habit.key, { name: e.target.value })}
                 />
                 {habit.habitId === null && (
                   <span className="text-[10px] text-emerald-700 whitespace-nowrap" title="New habits count from today; earlier days aren't scored as missed.">
@@ -203,6 +219,13 @@ export default function EditTrackerModal({ tracker, open, onClose }) {
                 <button type="button" className="btn-ghost p-1.5 hover:text-red-600" onClick={() => remove(habit)} aria-label={`Remove ${habit.name}`}>
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
+                </div>
+                <HabitTypePicker
+                  compact
+                  idPrefix={habit.key}
+                  value={habit}
+                  onChange={(type) => setHabit(habit.key, type)}
+                />
               </li>
             ))}
           </ul>
@@ -217,9 +240,12 @@ export default function EditTrackerModal({ tracker, open, onClose }) {
               onChange={e => setNewHabit(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); addHabit(); } }}
             />
-            <button type="button" onClick={addHabit} disabled={!newHabit.trim() || form.habits.length >= MAX_HABITS} className="btn-secondary px-2.5" aria-label="Add habit">
+            <button type="button" onClick={addHabit} disabled={!newHabit.trim() || form.habits.length >= MAX_HABITS || Boolean(habitTypeError(newType))} className="btn-secondary px-2.5" aria-label="Add habit">
               <Plus className="w-4 h-4" />
             </button>
+          </div>
+          <div className="mt-1.5">
+            <HabitTypePicker compact idPrefix="new" value={newType} onChange={setNewType} />
           </div>
           {started && (
             <p className="text-[11px] text-[#888888] mt-1.5">

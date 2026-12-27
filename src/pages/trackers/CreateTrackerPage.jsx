@@ -36,6 +36,8 @@ import { trackersApi } from '../../api/endpoints';
 import { cn } from '../../utils/cn';
 import { toast } from '../../components/ui/Toaster';
 import { format, addDays } from 'date-fns';
+import HabitTypePicker from '../../components/trackers/HabitTypePicker';
+import { habitTypeError, habitTypeFields, targetLabel } from '../../utils/habits';
 
 const DURATIONS = [
   { label: '7 Days', value: 7 },
@@ -84,6 +86,11 @@ function SortableHabit({ habit, onDelete }) {
         <GripVertical className="w-4 h-4" />
       </button>
       <span className="flex-1 text-sm text-[#111111]">{habit.name}</span>
+      {targetLabel(habit) && (
+        <span className="text-[10px] font-medium text-[#555555] bg-[#F2F2F2] border border-[#E5E5E5] rounded px-1.5 py-0.5">
+          {targetLabel(habit)} / day
+        </span>
+      )}
       <button
         onClick={onDelete}
         className="text-[#888888] hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -108,6 +115,7 @@ export default function CreateTrackerPage() {
   const [customDate, setCustomDate] = useState('');
   const [habits, setHabits] = useState([]);
   const [newHabit, setNewHabit] = useState('');
+  const [newType, setNewType] = useState({ kind: 'check', target: '', unit: '' });
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -144,15 +152,19 @@ export default function CreateTrackerPage() {
   const getActualDuration = () =>
     duration === 0 ? parseInt(customDuration || '30', 10) : duration;
 
+  const typeError = habitTypeError(newType);
+
   const addHabit = useCallback(() => {
     const name = newHabit.trim();
-    if (!name) return;
+    if (!name || habitTypeError(newType)) return;
+    const type = habitTypeFields(newType);
     setHabits((prev) => [
       ...prev,
-      { id: crypto.randomUUID(), name, position: prev.length },
+      { id: crypto.randomUUID(), name, position: prev.length, ...type },
     ]);
     setNewHabit('');
-  }, [newHabit]);
+    setNewType({ kind: 'check', target: '', unit: '' });
+  }, [newHabit, newType]);
 
   const removeHabit = useCallback((id) => {
     setHabits((prev) => prev.filter((h) => h.id !== id));
@@ -183,7 +195,7 @@ export default function CreateTrackerPage() {
       description: step1Data.description || undefined,
       duration_days: actualDuration,
       start_date: getStartDate(),
-      habits: habits.map((h, i) => ({ name: h.name, position: i })),
+      habits: habits.map((h, i) => ({ name: h.name, position: i, ...habitTypeFields(h) })),
     });
   };
 
@@ -496,11 +508,22 @@ export default function CreateTrackerPage() {
                 />
                 <button
                   onClick={addHabit}
-                  disabled={!newHabit.trim()}
+                  disabled={!newHabit.trim() || Boolean(typeError)}
                   className="btn-primary flex items-center gap-1 px-3"
+                  aria-label="Add habit"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
+              </div>
+              <div>
+                <HabitTypePicker value={newType} onChange={setNewType} idPrefix="new-habit" />
+                <p className="text-[11px] text-[#AAAAAA] mt-1">
+                  {newType.kind === 'check'
+                    ? 'Check: tick it off once a day.'
+                    : newType.kind === 'count'
+                      ? 'Count: log an amount each day (e.g. 8 glasses); done when you hit the target.'
+                      : 'Minutes: log time each day; done when you hit the target.'}
+                </p>
               </div>
 
               {/* Drag-and-drop habit list */}
@@ -614,7 +637,7 @@ export default function CreateTrackerPage() {
                         key={h.id}
                         className="px-2.5 py-1 bg-[#F2F2F2] text-[#555555] border border-[#E5E5E5] rounded-full text-xs font-light"
                       >
-                        {h.name}
+                        {h.name}{targetLabel(h) ? ` · ${targetLabel(h)}` : ''}
                       </span>
                     ))}
                   </div>

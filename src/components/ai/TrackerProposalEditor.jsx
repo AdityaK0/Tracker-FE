@@ -4,6 +4,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { ChevronDown, ChevronUp, Plus, X } from 'lucide-react';
 import { todayYMD } from '../../utils/date';
+import HabitTypePicker from '../trackers/HabitTypePicker';
+import { habitTypeError, habitTypeFields } from '../../utils/habits';
 
 // Mirrors the backend TrackerProposal limits so most mistakes are caught before saving.
 const schema = z.object({
@@ -11,22 +13,30 @@ const schema = z.object({
   description: z.string().max(1000).optional(),
   duration_days: z.coerce.number().int('Whole days only').min(1, 'At least 1 day').max(365, 'At most 365 days'),
   start_date: z.string().min(1, 'Pick a start date').refine(v => v >= todayYMD(), "Start date can't be in the past"),
-  habits: z.array(z.object({ name: z.string().trim().min(1, 'Habit name required').max(120) }))
+  habits: z.array(z.object({
+    name: z.string().trim().min(1, 'Habit name required').max(120),
+    kind: z.string().optional(),
+    target: z.any().optional(),
+    unit: z.any().optional(),
+  }))
     .min(1, 'Add at least one habit')
     .max(12, 'At most 12 habits')
+    .refine(list => list.every(h => !habitTypeError(h)), 'Count and minute habits need a daily target of at least 1')
     .refine(list => new Set(list.map(h => h.name.trim().toLowerCase())).size === list.length, 'Habit names must be unique'),
 });
 
 export default function TrackerProposalEditor({ proposal, onSave, onCancel, isSaving }) {
   const [newHabit, setNewHabit] = useState('');
-  const { register, control, handleSubmit, formState: { errors } } = useForm({
+  const { register, control, handleSubmit, watch, setValue, formState: { errors } } = useForm({
     resolver: zodResolver(schema),
     defaultValues: {
       name: proposal.name,
       description: proposal.description ?? '',
       duration_days: proposal.duration_days,
       start_date: proposal.start_date,
-      habits: proposal.habits.map(h => ({ name: h.name })),
+      habits: proposal.habits.map(h => ({
+        name: h.name, kind: h.kind || 'check', target: h.target ?? '', unit: h.unit ?? '',
+      })),
     },
   });
   const { fields, append, remove, move } = useFieldArray({ control, name: 'habits' });
@@ -34,7 +44,7 @@ export default function TrackerProposalEditor({ proposal, onSave, onCancel, isSa
   const addHabit = () => {
     const name = newHabit.trim();
     if (!name) return;
-    append({ name });
+    append({ name, kind: 'check', target: '', unit: '' });
     setNewHabit('');
   };
 
@@ -43,7 +53,7 @@ export default function TrackerProposalEditor({ proposal, onSave, onCancel, isSa
     description: values.description?.trim() || null,
     duration_days: values.duration_days,
     start_date: values.start_date,
-    habits: values.habits.map((h, position) => ({ name: h.name.trim(), position })),
+    habits: values.habits.map((h, position) => ({ name: h.name.trim(), position, ...habitTypeFields(h) })),
   }));
 
   const habitsError = errors.habits?.message || errors.habits?.root?.message;
@@ -78,7 +88,8 @@ export default function TrackerProposalEditor({ proposal, onSave, onCancel, isSa
         <p className="block text-xs font-medium text-[#555555] mb-1.5">Daily habits</p>
         <div className="space-y-1.5">
           {fields.map((field, index) => (
-            <div key={field.id} className="flex items-center gap-1.5">
+            <div key={field.id} className="space-y-1">
+            <div className="flex items-center gap-1.5">
               <input
                 {...register(`habits.${index}.name`)}
                 aria-label={`Habit ${index + 1}`}
@@ -96,6 +107,17 @@ export default function TrackerProposalEditor({ proposal, onSave, onCancel, isSa
                 className="btn-ghost p-1.5 hover:text-red-500" aria-label={`Remove habit ${index + 1}`}>
                 <X className="w-3.5 h-3.5" />
               </button>
+            </div>
+            <HabitTypePicker
+              compact
+              idPrefix={`proposal-${index}`}
+              value={watch(`habits.${index}`)}
+              onChange={(type) => {
+                setValue(`habits.${index}.kind`, type.kind);
+                setValue(`habits.${index}.target`, type.target);
+                setValue(`habits.${index}.unit`, type.unit);
+              }}
+            />
             </div>
           ))}
         </div>

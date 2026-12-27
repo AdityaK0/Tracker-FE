@@ -15,6 +15,8 @@ import TrackerDetailPage from './pages/trackers/TrackerDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import TrashPage from './pages/TrashPage';
 import CommandPalette from './components/ui/CommandPalette';
+import AICheckInModal from './components/ai/AICheckInModal';
+import InsightsPage from './pages/trackers/InsightsPage';
 import LoadingSpinner from './components/shared/LoadingSpinner';
 
 function ProtectedRoute({ children }) {
@@ -35,6 +37,7 @@ export default function App() {
   return (
     <>
       <CommandPalette />
+      <AICheckInModal />
       <Routes>
         <Route
           path="/login"
@@ -67,6 +70,7 @@ export default function App() {
           <Route path="trackers/new/manual" element={<CreateTrackerPage />} />
           <Route path="trackers/new/ai" element={<AICreateTrackerPage />} />
           <Route path="trackers/:id" element={<TrackerDetailPage />} />
+          <Route path="trackers/:id/insights" element={<InsightsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="trash" element={<TrashPage />} />
         </Route>

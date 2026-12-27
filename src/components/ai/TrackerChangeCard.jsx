@@ -48,6 +48,11 @@ export default function TrackerChangeCard({ proposal, onApply, onDismiss, isBusy
               <li key={`new-${index}`} className="flex items-center gap-2">
                 <Plus className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" aria-hidden="true" />
                 <span className="text-[#111111]">{habit.name}</span>
+                {habit.kind && habit.kind !== 'check' && habit.target && (
+                  <span className="text-[10px] text-[#555555] bg-[#F2F2F2] border border-[#E5E5E5] rounded px-1.5">
+                    {habit.target} {habit.kind === 'duration' ? 'min' : (habit.unit || '')} / day
+                  </span>
+                )}
                 <span className="text-xs text-emerald-700">new</span>
               </li>
             );
@@ -57,6 +62,11 @@ export default function TrackerChangeCard({ proposal, onApply, onDismiss, isBusy
             <li key={habit.habit_id} className="flex items-center gap-2">
               <Check className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0" aria-hidden="true" />
               <span className="text-[#111111]">{habit.name}</span>
+              {habit.kind && habit.kind !== 'check' && habit.target && (
+                <span className="text-[10px] text-[#555555] bg-[#F2F2F2] border border-[#E5E5E5] rounded px-1.5">
+                  {habit.target} {habit.kind === 'duration' ? 'min' : (habit.unit || '')} / day
+                </span>
+              )}
               {previous && previous !== habit.name && <span className="text-xs text-zinc-400">(was “{previous}”)</span>}
             </li>
           );

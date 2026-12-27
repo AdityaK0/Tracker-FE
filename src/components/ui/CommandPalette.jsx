@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, StickyNote, Target, X, ArrowRight } from 'lucide-react';
+import { Search, StickyNote, Target, X, ArrowRight, Sparkles } from 'lucide-react';
+import { useAIConfig } from '../../hooks/useAIConfig';
+import { openCheckIn } from '../../utils/checkIn';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { notesApi, trackersApi } from '../../api/endpoints';
@@ -12,6 +14,7 @@ export default function CommandPalette() {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const inputRef = useRef(null);
   const navigate = useNavigate();
+  const { enabled: aiEnabled } = useAIConfig();
 
   // Listen for Cmd+K and custom event from sidebar
   useEffect(() => {
@@ -61,12 +64,20 @@ export default function CommandPalette() {
     .slice(0, 5)
     .map(t => ({ id: t.id, type: 'tracker', title: t.name, subtitle: t.description, href: `/trackers/${t.id}` }));
 
-  const results = [...matchedNotes, ...matchedTrackers];
+  // AI action: whatever was typed becomes the check-in message.
+  const actions = aiEnabled
+    ? [{ id: 'ai-checkin', type: 'action', title: query.trim() ? `Check in: “${query.trim()}”` : 'Check in with AI', subtitle: 'Tell the AI what you did today · Ctrl/⌘ J' }]
+    : [];
+  const results = [...actions, ...matchedNotes, ...matchedTrackers];
 
   const select = useCallback((item) => {
-    navigate(item.href);
     setOpen(false);
-  }, [navigate]);
+    if (item.type === 'action') {
+      openCheckIn(query.trim());
+      return;
+    }
+    navigate(item.href);
+  }, [navigate, query]);
 
   useEffect(() => {
     setSelectedIndex(0);
@@ -123,17 +134,20 @@ export default function CommandPalette() {
                 </div>
               ) : (
                 <div className="p-1.5">
+                  {actions.map((item, i) => (
+                    <ResultRow key={item.id} item={item} isSelected={selectedIndex === i} onSelect={() => select(item)} />
+                  ))}
                   {matchedNotes.length > 0 && (
                     <p className="text-xs text-[#888888] uppercase tracking-wider font-medium px-3 py-2">Notes</p>
                   )}
                   {matchedNotes.map((item, i) => (
-                    <ResultRow key={`n-${item.id}`} item={item} isSelected={selectedIndex === i} onSelect={() => select(item)} />
+                    <ResultRow key={`n-${item.id}`} item={item} isSelected={selectedIndex === actions.length + i} onSelect={() => select(item)} />
                   ))}
                   {matchedTrackers.length > 0 && (
                     <p className="text-xs text-[#888888] uppercase tracking-wider font-medium px-3 py-2 mt-1">Trackers</p>
                   )}
                   {matchedTrackers.map((item, i) => (
-                    <ResultRow key={`t-${item.id}`} item={item} isSelected={selectedIndex === matchedNotes.length + i} onSelect={() => select(item)} />
+                    <ResultRow key={`t-${item.id}`} item={item} isSelected={selectedIndex === actions.length + matchedNotes.length + i} onSelect={() => select(item)} />
                   ))}
                 </div>
               )}
@@ -153,7 +167,7 @@ export default function CommandPalette() {
 }
 
 function ResultRow({ item, isSelected, onSelect }) {
-  const Icon = item.type === 'note' ? StickyNote : Target;
+  const Icon = item.type === 'note' ? StickyNote : item.type === 'action' ? Sparkles : Target;
   return (
     <button
       onClick={onSelect}

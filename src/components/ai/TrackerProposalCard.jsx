@@ -4,6 +4,7 @@ import { addDays, format } from 'date-fns';
 import { Calendar, Clock, MessageSquare, Pencil, RotateCcw, Square, Target } from 'lucide-react';
 import { formatLocalDate, parseLocalDate, todayYMD } from '../../utils/date';
 import TrackerProposalEditor from './TrackerProposalEditor';
+import { targetLabel } from '../../utils/habits';
 
 export default function TrackerProposalCard({
   proposal, onCreate, onSave, onAskChange, onStartOver, isCreating, isSaving, disabled,
@@ -58,6 +59,11 @@ export default function TrackerProposalCard({
               <li key={habit.position} className="flex items-center gap-2 text-sm text-[#111111]">
                 <Square className="w-4 h-4 text-zinc-300 flex-shrink-0" aria-hidden="true" />
                 {habit.name}
+                {targetLabel(habit) && (
+                  <span className="text-[10px] font-medium text-[#555555] bg-[#F2F2F2] border border-[#E5E5E5] rounded px-1.5 py-0.5">
+                    {targetLabel(habit)} / day
+                  </span>
+                )}
               </li>
             ))}
           </ul>

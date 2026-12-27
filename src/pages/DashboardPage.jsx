@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
-import { Target, StickyNote, CheckCircle2, Clock, Flame, Star, ArrowRight } from 'lucide-react';
+import { Target, StickyNote, CheckCircle2, Clock, Flame, Star, ArrowRight, Sparkles } from 'lucide-react';
+import { useAIConfig } from '../hooks/useAIConfig';
+import { openCheckIn } from '../utils/checkIn';
 import { format } from 'date-fns';
 import { dashboardApi, trackersApi, activityApi } from '../api/endpoints';
 import { useAuth } from '../contexts/AuthContext';
@@ -21,6 +23,7 @@ export default function DashboardPage() {
   const { data: stats, isLoading } = useQuery({ queryKey: ['dashboard'], queryFn: dashboardApi.stats });
   const { data: trackers } = useQuery({ queryKey: ['trackers'], queryFn: () => trackersApi.list() });
   const { data: activity } = useQuery({ queryKey: ['activity'], queryFn: () => activityApi.get(), staleTime: 60_000 });
+  const { enabled: aiEnabled } = useAIConfig();
 
   if (isLoading) return <LoadingSpinner />;
 
@@ -71,9 +74,21 @@ export default function DashboardPage() {
             </span>
           </div>
           <ProgressBar value={todayPct} color="bg-white" className="bg-white/10" />
-          <p className="text-[11px] text-white/25 mt-3">
-            {activeTrackers.length} active tracker{activeTrackers.length !== 1 ? 's' : ''}
-          </p>
+          <div className="flex items-center justify-between gap-3 mt-3">
+            <p className="text-[11px] text-white/25">
+              {activeTrackers.length} active tracker{activeTrackers.length !== 1 ? 's' : ''}
+            </p>
+            {aiEnabled && (
+              <button
+                onClick={() => openCheckIn()}
+                className="flex items-center gap-1.5 text-xs font-semibold text-[#111111] bg-white hover:bg-white/90 px-3 py-1.5 rounded-md transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                Check in with AI
+                <kbd className="hidden sm:inline text-[10px] font-mono text-[#888888] ml-1">⌘J</kbd>
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         /* Empty — no active trackers */

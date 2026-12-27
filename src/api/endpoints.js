@@ -63,10 +63,16 @@ export const trackersApi = {
 
   delete: (id) => apiClient.delete(`/trackers/${id}`),
 
-  updateProgress: (id, day_index, habit_id, completed) =>
+  // Check habits: completed true/false. Count/duration habits: pass value (the day's amount).
+  updateProgress: (id, day_index, habit_id, completed, value) =>
     apiClient
-      .patch(`/trackers/${id}/progress`, { day_index, habit_id, completed })
+      .patch(`/trackers/${id}/progress`, value === undefined
+        ? { day_index, habit_id, completed }
+        : { day_index, habit_id, value })
       .then((r) => r.data),
+
+  // Chart-ready analytics: series, weekly, weekdays, habits, streaks, trend, highlights.
+  insights: (id) => apiClient.get(`/trackers/${id}/insights`).then((r) => r.data),
 
   // Edit setup + habit columns. habits = full ordered list; { habit_id: null } adds a habit from today.
   updateStructure: (id, data) =>
@@ -147,6 +153,19 @@ export const aiApi = {
     apiClient.post(`/trackers/${trackerId}/ai/conversations/${id}/proposals/${proposalId}/apply`).then(r => r.data),
   dismissTrackerProposal: (trackerId, id, proposalId) =>
     apiClient.post(`/trackers/${trackerId}/ai/conversations/${id}/proposals/${proposalId}/dismiss`).then(r => r.data),
+
+  // Natural-language check-in across today's trackers
+  checkInToday: () => apiClient.get('/ai/check-ins/today').then(r => r.data),
+  createCheckIn: (content) => apiClient.post('/ai/check-ins', { content }).then(r => r.data),
+  // Returns { applied, failed, notes_saved, conversation }
+  applyCheckIn: (id, proposalId, include, includeNotes) =>
+    apiClient.post(`/ai/check-ins/${id}/proposals/${proposalId}/apply`, { include, include_notes: includeNotes }).then(r => r.data),
+  dismissCheckIn: (id, proposalId) =>
+    apiClient.post(`/ai/check-ins/${id}/proposals/${proposalId}/dismiss`).then(r => r.data),
+
+  // Weekly reviews
+  listReviews: (trackerId) => apiClient.get(`/trackers/${trackerId}/ai/reviews`).then(r => r.data),
+  generateReview: (trackerId) => apiClient.post(`/trackers/${trackerId}/ai/reviews`).then(r => r.data),
 };
 
 export function apiErrorMessage(error, fallback = 'Something went wrong. Please try again.') {
